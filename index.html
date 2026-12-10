@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en" data-state="expired">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#080a0c">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>edge-relay-04</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme:dark;
+  --bg:#080a0c;
+  --bar:#101416;
+  --line:#283231;
+  --text:#bfc9c5;
+  --soft:#83938d;
+  --green:#83caa5;
+  --amber:#d0ad76;
+  --mono:ui-monospace,"Cascadia Mono","SFMono-Regular",Consolas,"Liberation Mono",monospace;
+}
+* { box-sizing:border-box }
+html, body { height:100%; margin:0 }
+body {
+  display:flex;
+  flex-direction:column;
+  background:var(--bg);
+  color:var(--text);
+  font:13px/1.53 var(--mono);
+}
+.system-bar {
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  flex:0 0 auto;
+  gap:4px 14px;
+  min-height:28px;
+  padding:4px 11px;
+  border-bottom:1px solid var(--line);
+  background:var(--bar);
+  font-size:12px;
+}
+.system-prompt { color:var(--green) }
+.system-uptime { color:var(--soft); white-space:nowrap; font-variant-numeric:tabular-nums }
+.console {
+  flex:1;
+  min-height:0;
+  overflow:auto;
+  padding:8px 11px;
+  scrollbar-width:thin;
+  scrollbar-color:#324039 var(--bg);
+  overflow-anchor:none;
+}
+.line { min-height:1.53em; white-space:pre-wrap; word-break:break-word; overflow-wrap:anywhere }
+.transcript-line { display:grid; grid-template-columns:max-content minmax(0,1fr) }
+.time { color:var(--soft); padding-right:1ch; font-variant-numeric:tabular-nums }
+.command,.ok { color:var(--green) }
+.notice,.fatal { color:var(--amber) }
+.transfer {
+  display:flex;
+  flex:0 0 auto;
+  flex-wrap:wrap;
+  align-items:baseline;
+  gap:1px 1ch;
+  padding:4px 11px max(4px,env(safe-area-inset-bottom,0px));
+  border-top:1px solid var(--line);
+  background:var(--bar);
+  font-variant-numeric:tabular-nums;
+}
+.transfer-label,.transfer-fill,.transfer-percent { color:var(--green) }
+.transfer-meter,.transfer-details { white-space:nowrap }
+.transfer-empty,.transfer-details { color:var(--soft) }
+.transfer-percent { display:inline-block; min-width:4ch; text-align:right }
+.error-code {
+  display:inline;
+  padding:0;
+  border:0;
+  background:none;
+  color:inherit;
+  font:inherit;
+  cursor:text;
+  touch-action:manipulation;
+}
+.error-code:focus-visible { outline:1px solid var(--amber); outline-offset:2px }
+::selection { color:#e7eeea; background:#34473f }
+[data-state="expired"] .running-only, [data-state="running"] .expired-only { display:none }
+@media (max-width:620px) {
+  body { font-size:12px }
+  .system-bar { flex-wrap:wrap }
+  .system-bar,.console,.transfer { padding-inline:8px }
+}
+</style>
+<script>
+"use strict";
+const expiryKey = "sys-check-node:session-expired:v1";
+const url = new URL(location.href);
+const resetRequested = url.searchParams.get("reset") === "1";
+let expired = false;
+try {
+  if (resetRequested) localStorage.removeItem(expiryKey);
+  expired = localStorage.getItem(expiryKey) === "1";
+} catch {
+  // The transcript still works when storage is disabled.
+}
+if (resetRequested) {
+  url.searchParams.delete("reset");
+  try { history.replaceState(null, "", url); } catch {}
+}
+document.documentElement.dataset.state = expired ? "expired" : "running";
+</script>
+</head>
+<body>
+<header class="system-bar running-only">
+  <span><span class="system-prompt">root@edge-relay-04:~#</span> ./session_sync.sh --verify --mode=strict</span>
+  <span class="system-uptime" id="uptime">up 3d 08:42:11</span>
+</header>
+<main class="console" aria-label="SSH console">
+  <div class="running-only" id="transcript"></div>
+  <div class="expired-only" role="status">
+    <div class="line">Connection to 10.240.18.9 closed by remote host.</div>
+    <div class="line fatal">[FATAL] 410 GONE: Ephemeral session token revoked (<button class="error-code" type="button" id="error-code">ERR_SESSION_EXPIRED</button>).</div>
+    <div class="line">No active route to host.</div>
+  </div>
+</main>
+<footer class="transfer running-only" id="transfer" role="progressbar" aria-label="Simulated data transfer" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <span class="transfer-label">[DOWNLOADING_DATA]</span>
+  <span class="transfer-meter" aria-hidden="true">[<span class="transfer-fill" id="transfer-fill"></span><span class="transfer-empty" id="transfer-empty">░░░░░░░░░░░░░░░░░░░░</span>] <span class="transfer-percent" id="transfer-percent">0%</span></span>
+  <span class="transfer-details" aria-hidden="true">| 14.2 MB/s | stream_sync.bin</span>
+</footer>
+<script>
+"use strict";
+
+// Static terminal transcript. The displayed commands are never executed.
+const chapters = [
+  [0, 670, [
+    ["command", "ssh -i ~/.ssh/ed25519_relay -p 2222 tunnel@10.240.18.9"],
+    ["", "OpenSSH_9.6p1, OpenSSL 3.2.2"],
+    ["", "Connecting to 10.240.18.9 [10.240.18.9] port 2222."],
+    ["", "Remote protocol version 2.0, remote software version OpenSSH_9.6"],
+    ["", "kex: algorithm: curve25519-sha256"],
+    ["", "kex: host key algorithm: ssh-ed25519"],
+    ["ok", "Authenticated to 10.240.18.9 ([10.240.18.9]:2222) using publickey."],
+    ["", "channel 0: new session [client-session]"]
+  ]],
+  [690, 1470, [
+    ["command", "openssl s_client -connect gateway.internal:443 -tls1_3"],
+    ["", "CONNECTED(00000003)"],
+    ["", "depth=1 O = Edge Relay, CN = Relay Intermediate CA"],
+    ["", "depth=0 CN = gateway.internal"],
+    ["", "Certificate chain: 0 s:CN = gateway.internal"],
+    ["", "Server Temp Key: X25519, 253 bits"],
+    ["", "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384"],
+    ["ok", "Verify return code: 0 (ok)"],
+    ["", "read R BLOCK"]
+  ]],
+  [1500, 2170, [
+    ["command", "ip route show table main && ss -tunap | grep ESTAB"],
+    ["", "default via 10.240.18.1 dev eth0 proto static metric 100"],
+    ["", "10.240.18.0/24 dev eth0 proto kernel scope link src 10.240.18.4"],
+    ["", "10.62.0.0/24 dev wg0 proto kernel scope link src 10.62.0.4"],
+    ["", 'tcp ESTAB 0 0 10.240.18.4:49152 10.240.18.9:2222 users:(("ssh",pid=3184,fd=3))'],
+    ["", 'tcp ESTAB 0 0 10.240.18.4:49156 10.240.18.12:443 users:(("openssl",pid=3189,fd=3))'],
+    ["command", "ip -brief address show dev wg0"],
+    ["", "wg0              UNKNOWN        10.62.0.4/24"]
+  ]],
+  [2190, 3010, [
+    ["command", "systemctl status wg-quick@wg0.service --no-pager"],
+    ["ok", "● wg-quick@wg0.service - WireGuard via wg-quick(8) for wg0"],
+    ["", "     Loaded: loaded (/lib/systemd/system/wg-quick@.service; enabled)"],
+    ["", "     Active: active (exited) since Thu 2026-12-10 08:42:11 UTC"],
+    ["", "    Process: 1123 ExecStart=/usr/bin/wg-quick up wg0 (code=exited, status=0/SUCCESS)"],
+    ["", "   Main PID: 1123 (code=exited, status=0/SUCCESS)"],
+    ["", "Dec 10 08:42:11 edge-relay-04 wg-quick[1123]: [#] ip link add wg0 type wireguard"],
+    ["", "Dec 10 08:42:11 edge-relay-04 wg-quick[1123]: [#] ip link set mtu 1420 up dev wg0"],
+    ["ok", "Dec 10 08:42:11 edge-relay-04 systemd[1]: Finished WireGuard via wg-quick(8) for wg0."]
+  ]],
+  [3050, 4110, [
+    ["command", "tcpdump -i eth0 -c 12 -nn 'tcp[tcpflags] & (tcp-syn|tcp-ack) != 0'"],
+    ["", "listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes"],
+    ["", "08:42:14.041209 IP 10.240.18.4.49152 > 10.240.18.9.2222: Flags [S], seq 1420, win 64240, length 0"],
+    ["", "08:42:14.042118 IP 10.240.18.9.2222 > 10.240.18.4.49152: Flags [S.], seq 8850, ack 1421, win 65160, length 0"],
+    ["", "08:42:14.042219 IP 10.240.18.4.49152 > 10.240.18.9.2222: Flags [.], ack 1, win 502, length 0"],
+    ["", "08:42:14.045114 IP 10.240.18.9.2222 > 10.240.18.4.49152: Flags [P.], seq 1:39, ack 1, win 509, length 38"],
+    ["", "08:42:14.045432 IP 10.240.18.4.49152 > 10.240.18.9.2222: Flags [P.], seq 1:40, ack 39, win 502, length 39"],
+    ["", "08:42:14.047718 IP 10.240.18.4.49156 > 10.240.18.12.443: Flags [S], seq 4920, win 64240, length 0"],
+    ["", "08:42:14.048208 IP 10.240.18.12.443 > 10.240.18.4.49156: Flags [S.], seq 7012, ack 4921, win 65160, length 0"],
+    ["", "08:42:14.048312 IP 10.240.18.4.49156 > 10.240.18.12.443: Flags [.], ack 1, win 502, length 0"],
+    ["", "08:42:14.049215 IP 10.240.18.4.49156 > 10.240.18.12.443: Flags [P.], seq 1:248, ack 1, win 502, length 247"],
+    ["", "08:42:14.050775 IP 10.240.18.12.443 > 10.240.18.4.49156: Flags [P.], seq 1:1399, ack 248, win 508, length 1398"],
+    ["", "08:42:14.051109 IP 10.240.18.4.49156 > 10.240.18.12.443: Flags [.], ack 1399, win 501, length 0"],
+    ["", "08:42:14.056222 IP 10.240.18.9.2222 > 10.240.18.4.49152: Flags [P.], seq 39:410, ack 40, win 509, length 371"],
+    ["ok", "12 packets captured · 12 packets received by filter · 0 packets dropped by kernel"]
+  ]],
+  [4140, 4950, [
+    ["command", "sha256sum /var/run/session.sock && gpg --verify payload.sig"],
+    ["notice", "sha256sum: /var/run/session.sock: No such device or address"],
+    ["command", "stat -c '%F mode=%a owner=%U group=%G' /var/run/session.sock"],
+    ["", "socket mode=600 owner=root group=root"],
+    ["command", "sha256sum /run/edge-auth/payload.bin"],
+    ["", "7f6a812dbcbb1d3004c09e2778166bcb5b684604c38eb15102acecd3f55196c2  /run/edge-auth/payload.bin"],
+    ["command", "gpg --verify payload.sig /run/edge-auth/payload.bin"],
+    ["", "gpg: Signature made Thu Dec 10 08:42:12 2026 UTC"],
+    ["", "gpg:                using EDDSA key 42A98A7EC3738CF7D611B1FE89F081D3880E6592"],
+    ["ok", 'gpg: Good signature from "Edge Relay Signing Key" [ultimate]']
+  ]],
+  [4970, 6270, [
+    ["command", "journalctl -u edge-auth.service -n 15 --output=short-iso"],
+    ["", "2026-12-10T08:42:11+0000 edge-relay-04 systemd[1]: Starting edge-auth.service..."],
+    ["", "2026-12-10T08:42:11+0000 edge-relay-04 edge-auth[726]: runtime directory mode=0700"],
+    ["", "2026-12-10T08:42:11+0000 edge-relay-04 edge-auth[726]: listener=unix:/var/run/session.sock"],
+    ["", "2026-12-10T08:42:11+0000 edge-relay-04 systemd[1]: Started edge-auth.service."],
+    ["", "2026-12-10T08:42:12+0000 edge-relay-04 edge-auth[726]: route scope=link dev=wg0"],
+    ["", "2026-12-10T08:42:12+0000 edge-relay-04 edge-auth[726]: handshake peer=edge-relay-04 cipher=TLS_AES_256_GCM_SHA384"],
+    ["", "2026-12-10T08:42:13+0000 edge-relay-04 edge-auth[726]: session verified, uid=0 gid=0"],
+    ["", "2026-12-10T08:42:14+0000 edge-relay-04 edge-auth[726]: manifest flags=verified,ephemeral"],
+    ["", "2026-12-10T08:42:15+0000 edge-relay-04 edge-auth[726]: stream=local sent_frames=12 pending=0"],
+    ["notice", "2026-12-10T08:42:16+0000 edge-relay-04 edge-auth[726]: draining ephemeral stream"],
+    ["ok", "[OK] STREAM_SYNC_COMPLETE (100%) — closing ephemeral socket..."]
+  ]]
+];
+const sessionDuration = 6000;
+const transcriptDuration = 5700;
+const timelineScale = transcriptDuration / chapters[chapters.length - 1][1];
+const timeline = chapters.flatMap(([first, last, lines]) =>
+  lines.map(([kind, text], index) => ({
+    at:(first + (last - first) * index / (lines.length - 1)) * timelineScale, kind, text
+  }))
+);
+const output = document.getElementById("transcript");
+const consoleView = document.querySelector(".console");
+const uptime = document.getElementById("uptime");
+const transfer = document.getElementById("transfer");
+const transferFill = document.getElementById("transfer-fill");
+const transferEmpty = document.getElementById("transfer-empty");
+const transferPercent = document.getElementById("transfer-percent");
+const reset = document.getElementById("error-code");
+const root = document.documentElement;
+let frame;
+let closeTimer;
+let started;
+let cursor;
+
+function writeLine({ at, kind, text }) {
+  const row = document.createElement("div");
+  row.className = "line transcript-line";
+  const stamp = document.createElement("span");
+  stamp.className = "time";
+  stamp.textContent = "[" + ((at + 4.12) / 1000).toFixed(5) + "]";
+  const message = document.createElement("span");
+  message.className = kind;
+  message.textContent = (kind === "command" ? "$ " : "") + text;
+  row.append(stamp, message);
+  output.append(row);
+}
+
+function syncView(elapsed) {
+  const before = cursor;
+  while (cursor < timeline.length && timeline[cursor].at <= elapsed) {
+    writeLine(timeline[cursor++]);
+  }
+  if (cursor > before) consoleView.scrollTop = consoleView.scrollHeight;
+  const seconds = 11 + Math.floor(elapsed / 1000);
+  uptime.textContent = "up 3d 08:42:" + String(seconds).padStart(2, "0");
+  syncTransfer(elapsed);
+}
+
+function syncTransfer(elapsed) {
+  const percent = Math.floor(Math.min(1, elapsed / sessionDuration) * 100);
+  if (transfer.getAttribute("aria-valuenow") === String(percent)) return;
+  const cells = Math.floor(percent / 5);
+  transfer.setAttribute("aria-valuenow", percent);
+  transferPercent.textContent = percent + "%";
+  transferFill.textContent = "█".repeat(cells);
+  transferEmpty.textContent = "░".repeat(20 - cells);
+}
+
+function finish() {
+  cancelAnimationFrame(frame);
+  syncTransfer(sessionDuration);
+  try { localStorage.setItem(expiryKey, "1"); } catch {}
+  root.dataset.state = "expired";
+  output.replaceChildren();
+  consoleView.scrollTop = 0;
+}
+
+function start() {
+  cancelAnimationFrame(frame);
+  clearTimeout(closeTimer);
+  started = performance.now();
+  cursor = 0;
+  output.replaceChildren();
+  root.dataset.state = "running";
+  syncView(0);
+  function tick() {
+    syncView(performance.now() - started);
+    frame = requestAnimationFrame(tick);
+  }
+  frame = requestAnimationFrame(tick);
+  closeTimer = setTimeout(finish, sessionDuration);
+}
+
+let clicks = 0;
+let lastClick = -Infinity;
+document.addEventListener("click", (event) => {
+  if (event.target !== reset) {
+    clicks = 0;
+    return;
+  }
+  const time = performance.now();
+  clicks = time - lastClick <= 750 ? clicks + 1 : 1;
+  lastClick = time;
+  if (clicks === 5) {
+    clicks = 0;
+    try { localStorage.removeItem(expiryKey); } catch {}
+    start();
+  }
+});
+if (!expired) start();
+</script>
+</body>
+</html>
